@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>化工原材料价格查询系统</title>
+    <link href="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.bootcdn.net/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.bootcdn.net/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+    <style>
+        :root {
+            --primary-color: #2563eb;
+            --secondary-color: #64748b;
+            --success-color: #10b981;
+            --danger-color: #ef4444;
+            --warning-color: #f59e0b;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, #1e40af 0%, #3b82f6 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.4rem;
+        }
+        
+        .stats-card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+        }
+        
+        .stats-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+        
+        .stats-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1e293b;
+        }
+        
+        .stats-label {
+            color: var(--secondary-color);
+            font-size: 0.9rem;
+        }
+        
+        .search-box {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .search-input {
+            border-radius: 8px;
+            border: 2px solid #e2e8f0;
+            padding: 12px 20px;
+            font-size: 1rem;
+            transition: border-color 0.2s;
+        }
+        
+        .search-input:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+        
+        .btn-search {
+            background: var(--primary-color);
+            border: none;
+            border-radius: 8px;
+            padding: 12px 24px;
+            font-weight: 600;
+            transition: background 0.2s, transform 0.1s;
+        }
+        
+        .btn-search:hover {
+            background: #1d4ed8;
+            transform: translateY(-1px);
+        }
+        
+        .btn-search:active {
+            transform: translateY(0);
+        }
+        
+        .data-table-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .table {
+            margin-bottom: 0;
+        }
+        
+        .table thead {
+            background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%);
+        }
+        
+        .table thead th {
+            font-weight: 600;
+            color: #475569;
+            border-bottom: 2px solid #cbd5e1;
+            padding: 16px 12px;
+            white-space: nowrap;
+        }
+        
+        .table tbody tr {
+            transition: background-color 0.15s;
+        }
+        
+        .table tbody tr:hover {
+            background-color: #f8fafc;
+        }
+        
+        .table td {
+            padding: 14px 12px;
+            vertical-align: middle;
+        }
+        
+        .price-up {
+            color: var(--danger-color);
+            font-weight: 600;
+        }
+        
+        .price-down {
+            color: var(--success-color);
+            font-weight: 600;
+        }
+        
+        .source-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+        
+        .source-shengyishe {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        
+        .source-chemnet {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        
+        .product-name {
+            font-weight: 600;
+            color: #1e293b;
+            cursor: pointer;
+        }
+        
+        .product-name:hover {
+            color: var(--primary-color);
+            text-decoration: underline;
+        }
+        
+        .spec-tag {
+            background-color: #f1f5f9;
+            color: #64748b;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+        }
+        
+        .loading-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(255,255,255,0.9);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            z-index: 9999;
+        }
+        
+        .loading-spinner {
+            width: 48px;
+            height: 48px;
+            border: 4px solid #e2e8f0;
+            border-top-color: var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .chart-container {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+        }
+        
+        .pagination .page-link {
+            border-radius: 6px;
+            margin: 0 2px;
+            border: none;
+            color: var(--primary-color);
+        }
+        
+        .pagination .page-item.active .page-link {
+            background-color: var(--primary-color);
+        }
+        
+        .pagination .page-link:hover {
+            background-color: #e0e7ff;
+        }
+        
+        .last-update {
+            color: var(--secondary-color);
+            font-size: 0.85rem;
+        }
+        
+        .btn-refresh {
+            background: #10b981;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 16px;
+            font-size: 0.9rem;
+        }
+        
+        .btn-refresh:hover {
+            background: #059669;
+        }
+        
+        .btn-refresh:disabled {
+            background: #9ca3af;
+        }
+        
+        /* 响应式 */
+        @media (max-width: 768px) {
+            .stats-card {
+                margin-bottom: 15px;
+            }
+            
+            .table-responsive {
+                font-size: 0.85rem;
+            }
+        }
+        
+        /* 模态框样式 */
+        .modal-content {
+            border-radius: 16px;
+            border: none;
+        }
+        
+        .modal-header {
+            border-bottom: 1px solid #e2e8f0;
+            padding: 20px 24px;
+        }
+        
+        .modal-body {
+            padding: 24px;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--secondary-color);
+        }
+        
+        .empty-state i {
+            font-size: 4rem;
+            color: #cbd5e1;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+    <!-- 导航栏 -->
+    <nav class="navbar navbar-expand-lg navbar-dark mb-4">
+        <div class="container">
+            <a class="navbar-brand text-white" href="#">
+                <i class="fas fa-flask me-2"></i>化工原材料价格查询系统
+            </a>
+            <div class="d-flex align-items-center text-white">
+                <span class="last-update me-3" id="lastUpdate">数据加载中...</span>
+                <button class="btn btn-refresh text-white" id="refreshBtn" onclick="triggerScrape()">
+                    <i class="fas fa-sync-alt me-1"></i>刷新数据
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container">
+        <!-- 统计卡片 -->
+        <div class="row mb-4">
+            <div class="col-md-4 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stats-icon bg-primary bg-opacity-10 text-primary me-3">
+                            <i class="fas fa-boxes"></i>
+                        </div>
+                        <div>
+                            <div class="stats-value" id="totalProducts">-</div>
+                            <div class="stats-label">产品种类</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stats-icon bg-success bg-opacity-10 text-success me-3">
+                            <i class="fas fa-database"></i>
+                        </div>
+                        <div>
+                            <div class="stats-value" id="totalRecords">-</div>
+                            <div class="stats-label">价格记录</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-4 mb-3">
+                <div class="stats-card">
+                    <div class="d-flex align-items-center">
+                        <div class="stats-icon bg-info bg-opacity-10 text-info me-3">
+                            <i class="fas fa-globe"></i>
+                        </div>
+                        <div>
+                            <div class="stats-value" id="totalSources">-</div>
+                            <div class="stats-label">数据来源</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索框 -->
+        <div class="search-box mb-4">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <input type="text" class="form-control search-input" id="searchInput" 
+                           placeholder="搜索化工原材料名称、规格..." onkeypress="handleKeyPress(event)">
+                </div>
+                <div class="col-md-4 mt-3 mt-md-0">
+                    <button class="btn btn-primary btn-search w-100" onclick="searchProducts()">
+                        <i class="fas fa-search me-2"></i>搜索
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据表格 -->
+        <div class="data-table-container">
+            <div class="table-responsive">
+                <table class="table table-hover" id="priceTable">
+                    <thead>
+                        <tr>
+                            <th>产品名称</th>
+                            <th>规格</th>
+                            <th>价格(元/吨)</th>
+                            <th>地区</th>
+                            <th>供应商</th>
+                            <th>数据来源</th>
+                            <th>更新日期</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="priceTableBody">
+                        <!-- 数据将通过JS动态加载 -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- 分页 -->
+            <div class="d-flex justify-content-between align-items-center p-3 border-top">
+                <div class="text-muted" id="paginationInfo">显示 0-0 条，共 0 条</div>
+                <nav>
+                    <ul class="pagination mb-0" id="pagination">
+                        <!-- 分页按钮将通过JS动态生成 -->
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+
+    <!-- 价格走势模态框 -->
+    <div class="modal fade" id="historyModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-chart-line me-2 text-primary"></i>
+                        <span id="historyProductName">产品价格走势</span>
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="chart-container">
+                        <canvas id="priceChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 加载遮罩 -->
+    <div class="loading-overlay" id="loadingOverlay" style="display: none;">
+        <div class="loading-spinner mb-3"></div>
+        <div class="text-muted">正在加载数据...</div>
+    </div>
+
+    <!-- 引入JS -->
+    <script src="https://cdn.bootcdn.net/ajax/libs/twitter-bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
